@@ -13,6 +13,12 @@ Executed on 12 October 2026 on Apple Silicon, macOS 26.6.2. The separately downl
 
 These establish Wine startup, basic 32/64-bit execution and the external Python/COM foundation. They do not establish Ansys installation completeness, COM server registration, window rendering, geometry creation, project saving or solver operation. The preserved application copy and original bottle were not run under the replacement engine.
 
+## Vendor registration trial
+
+The copied vendor configuration tool's help invocation exited zero without output. It was then launched in the new prefix with a separate registration-only XML recipe and the application directory as its working directory. This recipe excludes shortcut and Windows GPU actions; the vendor files remain unchanged.
+
+The actual registration invocation remained active without output or verified desktop COM ProgIDs. Because the native window connection was unavailable, the trial was stopped using the wineserver bound only to this fresh test prefix, then waited to completion. Partial prefix state was preserved. The manager subsequently returned zero, but **registration is not confirmed**: this was a deliberately stopped trial, not a completed configuration result. No model/save script or solver was executed. Further application testing needs the tool's actual state diagnosed before a registration retry.
+
 ## Storage and compatibility boundaries
 
 Summing regular-file lengths without following symlinks measured **2,297,362,956 bytes** in the extracted runtime and **2,098,554,327 bytes** in the fresh prefix, excluding the copied Ansys payload. Their approximately **4.396 GB logical total fails the 2 GB base target**. This is logical file accounting, not unique APFS allocation or volume growth; clones, hard links and filesystem compression require separate physical-storage measurement. The full signed release remains intact for testing. A smaller purpose-built distribution needs dependency and optional-component analysis, followed by independent validation.
