@@ -6,4 +6,6 @@ Start with [the technical blueprint](BLUEPRINT.md). It covers execution, 8/16 Gi
 
 Use [the starter setup](starter/README.md) for manifest-driven prefix initialization, EXE/MSI launch, APFS cloning, GPTK2 preparation and DXMT profiles. [Validation results](starter/VALIDATION.md) distinguish reference-code tests from the runtime and game measurements still required.
 
+The [visual resource guide](docs/VISUAL_GUIDE.md) describes the interactive Canvas source for comparing the architecture and budgets.
+
 This repository currently contains design and starter scaffolding. Performance budgets are engineering targets, not measured results; a production runtime and SwiftUI GUI remain to be implemented.
