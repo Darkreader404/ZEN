@@ -1,6 +1,8 @@
 # Ansys 2025 R2 compatibility verification
 
-Validated on 12 October 2026 using the installed CrossOver 26.3 public wrappers and an isolated managed win10_64 prefix. The downloaded media installs Electronics Desktop Student; the application identifies itself as 2025.2.4.
+The CrossOver results below were obtained on 12 October 2026 using its 26.3 public wrappers and an isolated managed win10_64 prefix. The downloaded media installs Electronics Desktop Student; the application identifies itself as 2025.2.4.
+
+**Current follow-up:** a reboot removed that temporary test prefix and its baseline. CrossOver later became unavailable. The user selected open-source Wine; a new separate prefix now runs basic Windows commands and Ansys's bundled external Python/COM imports. Vendor registration and actual application/model/save tests in the new prefix are still pending. See [the replacement runtime checks](WINE_VALIDATION.md). References below to the former test prefix and baseline describe historical state, not currently available recovery points.
 
 **Result: basic interactive launch is user confirmed; scripting and project workflow remain unverified.** The user reported that the main window was open and responding after launching it from ZEN. Automated script checks still fail before an HFSS project is created or saved. A zero loader/wineserver exit status is not sufficient evidence of application success.
 

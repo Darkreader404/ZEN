@@ -1,0 +1,24 @@
+# Open-source Wine foundation checks
+
+Executed on 12 October 2026 on Apple Silicon, macOS 26.6.2. The separately downloaded test engine is the [Switchyard Wine release at revision 34a09170d37](https://github.com/jungwuk-ryu/switchyard-wine/releases/tag/runtime-34a09170d37), based on Wine 11.12. It is an independent fork, not a ZEN-bundled runtime.
+
+## Executed results
+
+- The ZIP's 771,549,790-byte size and SHA-256 `5494498f72b2b25bbde7cc74ae4e1afca449e76b75f6a1993a3986d34ac09491` matched the publisher's pinned release configuration. Archive paths and all 35 links were checked before extraction.
+- Strict signature verification passed for the real Wine loader and wineserver, identifying Developer ID team `M3CULMDKU3`. Local `spctl` execute assessment returned “valid code but does not seem to be an app” for these command-line binaries. This does **not** establish locally verified notarization or acceptance of the complete runtime tree.
+- ZEN's `wine` provider verified its pinned wrapper/server hashes. The wrapper supplies the runtime-relative libraries; it was retained rather than bypassed. The version command exited zero and reported `source-2026.07.14-162-g34a09170d37`.
+- A fresh, separate managed 64-bit prefix initialized successfully and reached its ready state. Its engine identity was not substituted into a CrossOver prefix.
+- Windows `system32/cmd.exe` (PE machine `0x8664`) printed the expected 64-bit check marker. `syswow64/cmd.exe` (`0x014c`) printed the expected 32-bit marker. Both were launched through ZEN's lifecycle manager with prefix waiting and exited zero.
+- An independent APFS clone of the installed Ansys application payload was placed inside the new prefix. The source bottle's registry and system DLLs were not copied. Ansys's bundled Windows CPython **3.10.16, 64-bit** started and imported `win32com.client` and `pythoncom`, printing both expected markers and exiting zero.
+
+These establish Wine startup, basic 32/64-bit execution and the external Python/COM foundation. They do not establish Ansys installation completeness, COM server registration, window rendering, geometry creation, project saving or solver operation. The preserved application copy and original bottle were not run under the replacement engine.
+
+## Storage and compatibility boundaries
+
+Summing regular-file lengths without following symlinks measured **2,297,362,956 bytes** in the extracted runtime and **2,098,554,327 bytes** in the fresh prefix, excluding the copied Ansys payload. Their approximately **4.396 GB logical total fails the 2 GB base target**. This is logical file accounting, not unique APFS allocation or volume growth; clones, hard links and filesystem compression require separate physical-storage measurement. The full signed release remains intact for testing. A smaller purpose-built distribution needs dependency and optional-component analysis, followed by independent validation.
+
+The [fork's pinned CLR implementation](https://github.com/jungwuk-ryu/switchyard-wine/blob/34a09170d3754522dc55416617c6754dd2d9a086/dlls/mscoree/metahost.c#L605) still leaves `CLRRuntimeInfo_IsLoadable` unimplemented. Switching engines therefore does not by itself fix the earlier embedded IronPython host failure. Successful external CPython imports are a separate result.
+
+Next application checks require vendor registration and verified dependencies in this new prefix, then attachment to an identified, otherwise empty test instance through local COM. A private bounded script is prepared to create one vacuum box, save a fresh HFSS project, close/reopen it and verify geometry. It has not been executed. No gRPC server was enabled.
+
+ZEN's updated process remains present, but native controls still fail to attach with a closed-pipe error on the unlocked Mac. Updated-window verification remains pending. No idle-memory, graphics, power or thermal benchmark is claimed. Runtime binaries, application payloads, private manifests, scripts and raw logs remain outside Git; macOS security and normal licensing were preserved.
