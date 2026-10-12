@@ -3,7 +3,7 @@
 Validated 12 October 2026 on Apple Silicon with the installed Command Line Tools, Swift 6.3.3 and Python 3.14.
 
 - Debug and release native builds passed.
-- `swift run --jobs 2 ZENChecks`: **14 checks passed**. These cover private catalog persistence, schema/duplicate rejection, exact argv, dry-run behavior, installer option isolation, invalid paths, corrupt-catalog preservation, non-destructive library removal, and real process output/exit handling. Follow-up checks exercise progress before child exit, UTF-8 split across pipe reads, malformed output at EOF, restoration of intentionally blank settings, transactional save failure/retry, and unchanged state after failed app/settings saves.
+- `swift run --jobs 2 ZENChecks`: **21 checks passed**. These cover private catalog persistence, schema/duplicate rejection, exact argv, dry-run behavior, installer option isolation, invalid paths, corrupt-catalog preservation, non-destructive library removal, and real process output/exit handling. Follow-up checks exercise progress before child exit, UTF-8 split across pipe reads, malformed output at EOF, restoration of intentionally blank settings, transactional save failure/retry, and unchanged state after failed app/settings saves.
 - The Command Line Tools lack XCTest; the native check harness uses Foundation and needs no full Xcode installation.
 - `bash scripts/build-app.sh` produced `.build/app/ZEN.app`; Info.plist lint and strict local ad-hoc signature verification passed.
 - The application was actually launched. Accessibility inspection showed its library, onboarding, profile editor, settings control and activity area. Further UI automation was interrupted by the native automation connection closing, so the full click-through is not claimed as passed.
@@ -31,3 +31,10 @@ No existing CrossOver bottle was modified and no third-party runtime binaries we
 The rebuilt app was restarted and an Ansys entry was created through the native editor. Saving persisted the entry in the private catalog, and ZEN remained running. The native-control connection closed during save; full interactive verification is still incomplete. Registration repair succeeded in the isolated Ansys prefix, but the project scripts remain blocked by an unimplemented CLR host method. See [the application verification report](ANSYS_VALIDATION.md) for the latest results and the prepared, unexecuted native .NET Framework trial.
 
 The user subsequently confirmed that launching Ansys from the saved ZEN entry opened a responding main window. The approved native Framework trial skipped because a newer compatibility release was advertised, including after the registered Mono-support uninstall; the original support MSI was restored. Scripting and project-save verification remain incomplete. See the application report for the executed dependency trial.
+
+
+## Folder-import follow-up
+
+All 21 native checks pass after adding directory discovery and draft autofill. The added coverage includes ambiguous/helper-only results, bounded scans, linked path refusal, engine checksum validation, accepted engine-entrypoint symlinks, invalid host-command directories, matching managed-prefix inference and separate-prefix defaults. Debug products and release packaging passed. The updated ZEN process was launched on the desktop; the native-control connection closed before its updated window could be inspected, so the new controls are verified by code/checks rather than a completed automated click-through.
+
+A reboot cleared the former temporary test prefix. A new persistent APFS test clone was made from the existing ANSYS bottle without modifying the original. During subsequent work, the installed CrossOver executable paths became unavailable. Windows execution is blocked until a usable engine is restored or replaced; earlier successful launch results remain historical observations. Private test state is now ignored under `.local-tests/`.

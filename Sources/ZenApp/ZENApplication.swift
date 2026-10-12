@@ -13,6 +13,10 @@ struct ZENApplication: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
+                Button("Select Program Folder…") {
+                    NotificationCenter.default.post(name: .zenSelectProgramFolder, object: nil)
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("Add Windows App…") {
                     NotificationCenter.default.post(name: .zenAddExecutable, object: nil)
                 }
@@ -56,4 +60,5 @@ private struct ZENMenuBarView: View {
 
 extension Notification.Name {
     static let zenAddExecutable = Notification.Name("ZEN.AddExecutable")
+    static let zenSelectProgramFolder = Notification.Name("ZEN.SelectProgramFolder")
 }

@@ -12,6 +12,7 @@ private struct EditorRequest: Identifiable {
 struct LauncherView: View {
     @ObservedObject var store: LauncherStore
     @State private var editor: EditorRequest?
+    @State private var programFolder: ProgramFolderRequest?
     @State private var pendingRemoval: AppRecord?
     @State private var notice: String?
     @State private var dropTargeted = false
@@ -85,6 +86,10 @@ struct LauncherView: View {
         }
         .toolbar {
             ToolbarItemGroup {
+                Button(action: chooseProgramFolder) {
+                    Label("Select Program Folder", systemImage: "folder.badge.plus")
+                }
+                .help("Choose a program folder and fill its app details automatically")
                 Button(action: chooseExecutable) {
                     Label("Add Windows App", systemImage: "plus")
                 }
@@ -94,6 +99,9 @@ struct LauncherView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .zenAddExecutable)) { _ in
             chooseExecutable()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .zenSelectProgramFolder)) { _ in
+            chooseProgramFolder()
         }
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: $dropTargeted, perform: receiveDrop)
         .overlay {
@@ -111,6 +119,9 @@ struct LauncherView: View {
                 if saved { store.selectedAppID = record.id }
                 return saved
             }
+        }
+        .sheet(item: $programFolder) { request in
+            ProgramFolderImportView(store: store, request: request)
         }
         .alert("Remove from Library?", isPresented: Binding(
             get: { pendingRemoval != nil },
@@ -134,18 +145,18 @@ struct LauncherView: View {
 
     private var emptyDetail: some View {
         VStack(spacing: 16) {
-            Image(systemName: "square.stack.3d.up")
-                .font(.system(size: 48, weight: .light)).foregroundStyle(.tint)
+            brandMark
             Text(store.apps.isEmpty ? "Your Windows apps, on your Mac" : "Choose an app")
                 .font(.title2).fontWeight(.semibold)
             Text(store.apps.isEmpty
-                 ? "Add an .exe, choose a compatible runtime, and create a prefix. You can also drop an .exe or .msi here."
+                 ? "Select your program's folder to fill its app details. You can also add an .exe or drop a folder, .exe, or .msi here."
                  : "Select an app from the library to check its runtime, edit its profile, or launch it.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .frame(maxWidth: 390)
             HStack {
-                Button("Add Windows App…", action: chooseExecutable)
+                Button("Select Program Folder…", action: chooseProgramFolder)
                     .buttonStyle(.borderedProminent)
+                Button("Add Windows App…", action: chooseExecutable)
                 Button("Create Entry…", action: createEntry)
             }
             Text("Compatibility runtimes are supplied separately.")
@@ -154,9 +165,27 @@ struct LauncherView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity).padding(32)
     }
 
+    @ViewBuilder private var brandMark: some View {
+        if let url = Bundle.main.url(forResource: "ZENLogo", withExtension: "png"),
+           let logo = NSImage(contentsOf: url) {
+            Image(nsImage: logo)
+                .resizable().scaledToFit().frame(width: 96, height: 96)
+                .accessibilityLabel("ZEN")
+        } else {
+            Image(systemName: "square.stack.3d.up")
+                .font(.system(size: 48, weight: .light)).foregroundStyle(.tint)
+                .accessibilityLabel("ZEN")
+        }
+    }
+
     private func chooseExecutable() {
         guard let url = FileDialogs.executable() else { return }
         importExecutable(url)
+    }
+
+    private func chooseProgramFolder() {
+        guard let url = FileDialogs.programFolder() else { return }
+        programFolder = .init(folder: url, preferredAppID: store.selectedAppID)
     }
 
     private func createEntry() {
@@ -199,6 +228,10 @@ struct LauncherView: View {
             }
             guard let url else { return }
             Task { @MainActor in
+                if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                    programFolder = .init(folder: url, preferredAppID: installerTarget?.id)
+                    return
+                }
                 switch url.pathExtension.lowercased() {
                 case "exe": importExecutable(url)
                 case "msi":
@@ -216,7 +249,7 @@ struct LauncherView: View {
                     }
                     store.install(url, for: app)
                 default:
-                    notice = "Choose a Windows .exe or .msi file."
+                    notice = "Choose a program folder, Windows .exe, or .msi file."
                 }
             }
         }

@@ -1,6 +1,7 @@
 # Local session state and machine readings are not project deliverables.
 /CHECKPOINT.md
 /temperature_probe.py
+/.local-tests/
 __pycache__/
 *.pyc
 .DS_Store

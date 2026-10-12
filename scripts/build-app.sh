@@ -7,6 +7,8 @@ runner_project_dir="$(cd "$runner_script_dir/.." && pwd)"
 runner_app_parent="$runner_project_dir/.build/app"
 runner_app_bundle="$runner_app_parent/ZEN.app"
 runner_runtime_source="$runner_project_dir/starter/zen_runtime.py"
+runner_icon_source="$runner_project_dir/Assets/AppIcon.icns"
+runner_logo_source="$runner_project_dir/Assets/ZENLogo.png"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   printf '%s\n' 'ZEN.app packaging requires macOS.' >&2
@@ -27,6 +29,13 @@ if [[ ! -f "$runner_runtime_source" ]]; then
   printf 'Missing lifecycle manager: %s\n' "$runner_runtime_source" >&2
   exit 1
 fi
+
+for runner_asset in "$runner_icon_source" "$runner_logo_source"; do
+  if [[ ! -r "$runner_asset" ]]; then
+    printf 'Missing app artwork: %s\n' "$runner_asset" >&2
+    exit 1
+  fi
+done
 
 swift build --package-path "$runner_project_dir" -c release --product ZEN --jobs "${ZEN_BUILD_JOBS:-2}"
 runner_bin_dir="$(swift build --package-path "$runner_project_dir" -c release --show-bin-path)"
@@ -50,6 +59,8 @@ runner_staged_bundle="$runner_stage/ZEN.app"
 mkdir -p "$runner_staged_bundle/Contents/MacOS" "$runner_staged_bundle/Contents/Resources/starter"
 cp "$runner_binary" "$runner_staged_bundle/Contents/MacOS/ZEN"
 cp "$runner_runtime_source" "$runner_staged_bundle/Contents/Resources/starter/zen_runtime.py"
+cp "$runner_icon_source" "$runner_staged_bundle/Contents/Resources/AppIcon.icns"
+cp "$runner_logo_source" "$runner_staged_bundle/Contents/Resources/ZENLogo.png"
 
 cat > "$runner_staged_bundle/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -64,6 +75,8 @@ cat > "$runner_staged_bundle/Contents/Info.plist" <<'PLIST'
   <string>ZEN</string>
   <key>CFBundleIdentifier</key>
   <string>com.zen.runner</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

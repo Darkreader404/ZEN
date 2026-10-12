@@ -12,7 +12,7 @@ From the repository root:
 bash scripts/build-app.sh
 ```
 
-The script builds the release `ZEN` product, obtains SwiftPM's binary directory, assembles `.build/app/ZEN.app`, copies `starter/zen_runtime.py` into the application resources, and validates a local ad-hoc signature. It does not install dependencies or launch the application. Rebuilding replaces only the generated app bundle after the staged replacement passes signature verification.
+The script builds the release `ZEN` product, obtains SwiftPM's binary directory, assembles `.build/app/ZEN.app`, copies the lifecycle manager and app artwork into the application resources, and validates a local ad-hoc signature. It does not install dependencies or launch the application. Rebuilding replaces only the generated app bundle after the staged replacement passes signature verification.
 
 The bundle identifier is `com.zen.runner`, and the minimum declared macOS version is 14.0. This local signature is **not Developer ID signing or notarization**. Distribution, clean-machine compatibility, and required engine entitlements remain separate work.
 
@@ -20,6 +20,12 @@ To launch the built client deliberately after building:
 
 ```sh
 open .build/app/ZEN.app
+```
+
+The supplied artwork is preserved in `Assets/ZENLogo.png`. `Assets/AppIcon.icns` provides Finder and Dock icon sizes from 16 to 1024 pixels, keeping the image's proportions on a white square. The library's empty state also displays the logo. To regenerate the icon after deliberately replacing the source artwork, use the native conversion script:
+
+```sh
+swift scripts/generate-app-icon.swift Assets/ZENLogo.png Assets/AppIcon.icns
 ```
 
 ## Supply a Python interpreter and matched engine
@@ -31,6 +37,14 @@ Provide a working engine manifest for your separately installed, matched macOS W
 The manager checks the declared entrypoint hashes. This is not full runtime-tree verification, proof of graphics ABI compatibility, or permission to distribute third-party libraries. See [the starter setup](../starter/README.md) for the manifest contract and engine preparation boundaries.
 
 Use an absent directory when initializing a new managed prefix. A ready prefix is tied to its engine-manifest fingerprint; changing the manifest requires a new prefix or a deliberate migration. For an application entry, select an existing `.exe`, the matching managed prefix, and a compatible optional profile. MSI installation uses Wine's `msiexec` through the lifecycle manager.
+
+## Select a program folder
+
+Use **Select Program Folder…** in the window toolbar, File menu or empty library. A directory can also be dropped onto the library. ZEN scans the selected folder for EXE files without executing them. If it finds one plausible program, the editor opens with its name, executable and working folder filled in. Several candidates, helper-only results or an incomplete scan produce a selection list.
+
+The draft gets a new prefix path automatically. ZEN reuses the selected entry's engine only when its manifest and runtime entrypoint hashes are valid. An executable inside a known managed prefix can reuse that prefix when its ready marker matches the engine. Otherwise the new prefix remains separate. With no valid saved runtime, choose an engine in the editor. Save adds the entry; Cancel adds nothing.
+
+Discovery is bounded to 12,000 visible entries and six levels, runs off the UI thread, and skips linked files/directories inside the selected folder. A manual EXE choice must remain within the selected folder. Existing direct EXE and MSI import controls are still available.
 
 ## What this build establishes
 
