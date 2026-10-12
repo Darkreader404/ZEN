@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "engine_id": "installed-crossover-exact-version-and-build",
+  "version": "26.3.0-your-verified-installed-build",
+  "provider": "crossover",
+  "bottle_template": "win10_64",
+  "graphics_backend": "engine-default",
+  "host_argv_prefix": [],
+  "environment": {"WINEDEBUG": "-all", "MTL_HUD_ENABLED": "0"},
+  "executables": {
+    "wine": {"path": "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine", "sha256": "REPLACE_WITH_ACTUAL_SHA256"},
+    "wineserver": {"path": "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wineserver", "sha256": "REPLACE_WITH_ACTUAL_SHA256"},
+    "cxbottle": {"path": "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/cxbottle", "sha256": "REPLACE_WITH_ACTUAL_SHA256"}
+  },
+  "notes": "Opt-in external provider: invokes the user's installed CrossOver public wrapper and supported bottle creator, retaining normal licensing. No CrossOver components are bundled. Every operation binds an explicit private prefix; never select a default/existing bottle for smoke tests."
+}

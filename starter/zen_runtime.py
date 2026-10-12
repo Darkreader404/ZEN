@@ -77,8 +77,20 @@ class Engine:
         if not isinstance(self.data.get("version"), str) or not self.data["version"]:
             raise RunnerError("Manifest requires a pinned version")
         self.identity = self.data["engine_id"]
+        self.provider = self.data.get("provider", "wine")
+        if not isinstance(self.provider, str) or self.provider not in {"wine", "crossover"}:
+            raise RunnerError("Unsupported engine provider")
+        self.bottle_template = None
+        if self.provider == "crossover":
+            self.bottle_template = self.data.get("bottle_template")
+            if self.bottle_template != "win10_64":
+                raise RunnerError("CrossOver provider requires the supported win10_64 bottle_template")
         self.fingerprint = hashlib.sha256(self.path.read_bytes()).hexdigest()
         self.environment = require_env(self.data.get("environment", {}))
+        self.binding_variables = {"CX_BOTTLE", "CX_BOTTLE_PATH", "CX_MANAGED_BOTTLE_PATH",
+                                  "CX_INITIALIZED", "CX_BOTTLE_LOCKED"}
+        if self.provider == "crossover" and self.binding_variables.intersection(self.environment):
+            raise RunnerError("CrossOver bottle binding variables are controlled by the manager")
         self.prefix_argv = require_argv(self.data.get("host_argv_prefix", []), "host_argv_prefix")
         if self.prefix_argv:
             host = absolute(self.prefix_argv[0])
@@ -88,7 +100,8 @@ class Engine:
         executable_specs = self.data.get("executables")
         if not isinstance(executable_specs, dict):
             raise RunnerError("Manifest executables must be an object")
-        for name in ("wine", "wineserver"):
+        names = ("wine", "wineserver", "cxbottle") if self.provider == "crossover" else ("wine", "wineserver")
+        for name in names:
             spec = executable_specs.get(name)
             if not isinstance(spec, dict):
                 raise RunnerError("Manifest executable specification for " + name + " must be an object")
@@ -103,15 +116,21 @@ class Engine:
                 raise RunnerError("SHA-256 mismatch for " + name)
             self.executables[name] = executable
 
-    def argv(self, name, arguments):
-        return self.prefix_argv + [str(self.executables[name])] + list(arguments)
+    def argv(self, name, arguments, prefix=None):
+        argv = self.prefix_argv + [str(self.executables[name])]
+        if self.provider == "crossover" and name == "wine":
+            if prefix is None:
+                raise RunnerError("CrossOver Wine invocation requires an explicit prefix")
+            argv += ["--bottle", str(prefix), "--scope", "private", "--no-gui"]
+        return argv + list(arguments)
 
     def env(self, prefix, profile=None, initializing=False):
         env = os.environ.copy()
         # Avoid inheriting a different compatibility stack's graphics/architecture settings.
         for key in list(env):
             if (key.startswith(("WINE", "DXVK_", "DXMT_"))
-                    or key in {"MTL_HUD_ENABLED", "D3DMETAL_FRAMEWORK_PATH"}):
+                    or key in {"MTL_HUD_ENABLED", "D3DMETAL_FRAMEWORK_PATH"}
+                    or (self.provider == "crossover" and key.startswith("CX_"))):
                 env.pop(key)
         env.update(self.environment)
         if profile is not None:
@@ -123,12 +142,18 @@ class Engine:
             if backend not in {"engine-default", self.data.get("graphics_backend")}:
                 raise RunnerError("Profile backend does not match this engine variant")
             additions = require_env(data.get("environment", {}))
+            if self.provider == "crossover" and self.binding_variables.intersection(additions):
+                raise RunnerError("CrossOver bottle binding variables are controlled by the manager")
             if "DXMT_CONFIG_FILE" in additions:
                 config = absolute(additions["DXMT_CONFIG_FILE"])
                 if not config.is_file():
                     raise RunnerError("DXMT configuration file does not exist")
             env.update(additions)
         env["WINEPREFIX"] = str(prefix)
+        if self.provider == "crossover":
+            env["CX_BOTTLE"] = str(prefix)
+            env["CX_BOTTLE_PATH"] = str(prefix.parent)
+            env["CX_MANAGED_BOTTLE_PATH"] = str(prefix.parent / ".zen-unused-managed-bottles")
         if initializing:
             # New WoW64 engines use a 64-bit prefix; never create a win32 prefix here.
             env["WINEARCH"] = "win64"
@@ -159,8 +184,7 @@ def verify_prefix(engine, prefix):
 
 
 @contextlib.contextmanager
-def locked(prefix):
-    lock = prefix / ".zen-lifecycle.lock"
+def locked_path(lock):
     # Do not follow an untrusted lock-file symlink.
     descriptor = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
@@ -171,6 +195,12 @@ def locked(prefix):
         yield
     finally:
         os.close(descriptor)
+
+
+@contextlib.contextmanager
+def locked(prefix):
+    with locked_path(prefix / ".zen-lifecycle.lock"):
+        yield
 
 
 def quiescent(engine, prefix, seconds):
@@ -185,11 +215,15 @@ def quiescent(engine, prefix, seconds):
         raise RunnerError("Wineserver quiescence probe failed")
 
 
-def execution_plan(argv, env, cwd=None):
+def execution_plan(argv, env, cwd=None, wait_argv=None):
     keys = {key: value for key, value in env.items()
-            if key.startswith(("WINE", "DXMT_", "DXVK_")) or key == "MTL_HUD_ENABLED"}
+            if key.startswith(("WINE", "DXMT_", "DXVK_"))
+            or key in {"MTL_HUD_ENABLED", "CX_BOTTLE", "CX_BOTTLE_PATH", "CX_MANAGED_BOTTLE_PATH"}}
     print(json.dumps({"argv": argv, "runtime_environment": keys,
-                      "cwd": str(cwd) if cwd is not None else os.getcwd()}, indent=2))
+                      "cwd": str(cwd) if cwd is not None else os.getcwd(),
+                      "wait_for_exit": wait_argv is not None,
+                      "wait_scope": "prefix" if wait_argv is not None else None,
+                      "wait_argv": wait_argv}, indent=2))
 
 
 def run_checked(argv, env, dry_run=False, cwd=None):
@@ -203,10 +237,28 @@ def init_prefix(args, engine):
     prefix = absolute(args.prefix)
     if prefix.exists():
         raise RunnerError("Initialization requires a new, absent prefix directory")
-    argv = engine.argv("wine", ["wineboot", "--init"])
+    if engine.provider == "crossover":
+        argv = engine.argv("cxbottle", ["--create", "--bottle", str(prefix), "--scope", "private",
+                                       "--template", engine.bottle_template])
+    else:
+        argv = engine.argv("wine", ["wineboot", "--init"])
     env = engine.env(prefix, initializing=True)
     if args.dry_run:
         return run_checked(argv, env, True)
+    if engine.provider == "crossover":
+        # cxbottle's supported creator requires an absent prefix. Lock its private parent instead.
+        prefix.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        key = hashlib.sha256(os.fsencode(prefix)).hexdigest()
+        with locked_path(prefix.parent / (".zen-initialize-" + key + ".lock")):
+            if prefix.exists():
+                raise RunnerError("Initialization requires a new, absent prefix directory")
+            result = run_checked(argv, env)
+            if result:
+                raise RunnerError("CrossOver bottle creation failed; any partial bottle was retained for inspection")
+            if not prefix.is_dir() or not (prefix / "cxbottle.conf").is_file() or not (prefix / "system.reg").is_file():
+                raise RunnerError("CrossOver creator did not produce a valid bottle at the requested prefix")
+            write_marker(prefix, metadata(engine))
+        return 0
     prefix.mkdir(parents=True, mode=0o700)
     write_marker(prefix, metadata(engine, "initializing"))
     with locked(prefix):
@@ -233,9 +285,18 @@ def launch(args, engine, msi=False):
     # Every argument is passed separately; no shell interpolates any of these values.
     command = ["msiexec", "/i", str(program)] if msi else [str(program)]
     env = engine.env(prefix, args.profile)
+    launch_argv = engine.argv("wine", command + trailing, prefix=prefix)
+    wait_argv = engine.argv("wineserver", ["-w"]) if args.wait_for_exit else None
     with locked(prefix):
-        return run_checked(engine.argv("wine", command + trailing), env, args.dry_run,
-                           cwd=working_directory)
+        if args.dry_run:
+            execution_plan(launch_argv, env, working_directory, wait_argv)
+            return 0
+        result = run_checked(launch_argv, env, cwd=working_directory)
+        # Keep the managed lifecycle lock until this prefix's Wine activity has exited.
+        # This tracks the prefix, including other launchers/services, not an exact game PID.
+        if result == 0 and wait_argv is not None:
+            return run_checked(wait_argv, env, cwd=working_directory)
+        return result
 
 
 def publish_directory_no_replace(source, destination):
@@ -323,6 +384,8 @@ def parser():
         command.add_argument("--" + item, required=True)
         command.add_argument("--profile")
         command.add_argument("--cwd", help="Existing absolute working directory; defaults to executable/installer parent")
+        command.add_argument("--wait-for-exit", action="store_true",
+                             help="After a successful invocation, wait for all Wine activity in this prefix while holding its lock")
         command.add_argument("--dry-run", action="store_true")
         command.add_argument("arguments", nargs=argparse.REMAINDER,
                              help="Use -- before the target application's own arguments")

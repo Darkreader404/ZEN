@@ -16,6 +16,10 @@ All paths below are placeholders to replace. Each application argument is forwar
 
 Launches default to the executable's parent as their working directory; MSI installation defaults to the installer's parent. Use `--cwd /existing/absolute/directory` before `--` to override it. Dry-run JSON reports the actual intended `cwd`, argv, and runtime environment.
 
+Add `--wait-for-exit` to `launch` or `install-msi` before `--` to keep the manager running after a successful foreground invocation until `wineserver -w` reports that the **prefix's Wine activity** has exited. Its lifecycle lock remains held through this wait. This can include launchers, child applications, and background Wine services; it does not identify an exact game PID or establish the game's exit status. A foreground error returns immediately without waiting. If the prefix wait itself fails, its exit status is returned. There is no wait timeout, stop, or kill command in this mode: close applications normally. Default launches still return after the foreground invocation.
+
+With `--dry-run`, neither command starts. JSON adds `wait_for_exit`, `wait_scope` (`"prefix"` when requested), and `wait_argv`; this wait would execute only after a successful foreground invocation. These fields are false/null when waiting was not requested.
+
 ```bash
 export ZEN_PYTHON=/absolute/path/to/python3
 export ZEN_STARTER=/absolute/path/to/this/starter
@@ -41,7 +45,7 @@ Cloning requires a ready managed prefix, no competing managed operation, and an 
 
 The APFS path uses macOS `/bin/cp -cR` on the same volume. It refuses an automatic full-copy fallback. `--allow-full-copy` explicitly selects an ordinary copy for development/portability and may consume the prefix's full logical size. Destination publication happens after copying completes using atomic exclusive rename: macOS `renamex_np(..., RENAME_EXCL)` or Linux `renameat2(..., RENAME_NOREPLACE)`. An existing or racing destination is preserved, including an empty directory. If the OS/libc/filesystem lacks that primitive, publication fails without a replacing-rename fallback. Source/destination must be separate non-nested directories. Confirm actual physical allocation separately; `du` and logical file sizes alone do not prove APFS sharing. Keep clone copies on a single APFS volume; APFS cloning is explicit copy-on-write, not automatic content-based deduplication.
 
-The lifecycle lock covers the foreground Wine invocation. Wine can leave children/services active after it returns; the server probe independently protects cloning. This reference does not provide GUI process-tree management or stop buttons.
+The lifecycle lock covers the foreground Wine invocation and, when requested, the subsequent prefix activity wait. Wine can leave children/services active after a default foreground-only launch returns; the server probe independently protects cloning. This reference does not provide exact game process-tree management or stop buttons.
 
 ## Historical GPTK 2 preparation adapter
 
