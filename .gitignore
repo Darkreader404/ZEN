@@ -13,3 +13,6 @@ __pycache__/
 *.msi
 *.metallib
 *.air
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/

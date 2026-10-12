@@ -8,4 +8,6 @@ Use [the starter setup](starter/README.md) for manifest-driven prefix initializa
 
 The [visual resource guide](docs/VISUAL_GUIDE.md) describes the interactive Canvas source for comparing the architecture and budgets.
 
-This repository currently contains design and starter scaffolding. Performance budgets are engineering targets, not measured results; a production runtime and SwiftUI GUI remain to be implemented.
+Build the [native macOS MVP](docs/NATIVE_MVP.md) with `bash scripts/build-app.sh`. It provides a SwiftUI library, app profiles, installer controls, engine checks and launches through the existing manager. See [native validation](docs/NATIVE_VALIDATION.md) for executed checks and remaining integration tests.
+
+Performance budgets remain engineering targets. The client requires an external Python interpreter and compatible engine; production runtime packaging, graphics integration and broader application validation remain on the roadmap.
