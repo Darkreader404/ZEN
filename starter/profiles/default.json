@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "backend": "engine-default",
+  "environment": {"MTL_HUD_ENABLED": "0"}
+}

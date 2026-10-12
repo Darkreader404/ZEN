@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "backend": "dxmt",
+  "environment": {
+    "DXMT_METALFX_SPATIAL_SWAPCHAIN": "1",
+    "DXMT_CONFIG_FILE": "/ABSOLUTE/PATH/TO/dxmt-30-spatial.conf"
+  }
+}

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Reference manager; Python 3 is an explicit development dependency.
+set -euo pipefail
+script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+exec "${ZEN_PYTHON:-python3}" "$script_dir/../zen_runtime.py" "$@"

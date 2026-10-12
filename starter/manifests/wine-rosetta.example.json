@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "engine_id": "wine-11.0-new-wow64-rosetta-your-build-id",
+  "version": "11.0-your-build-id",
+  "graphics_backend": "builtin",
+  "host_argv_prefix": ["/usr/bin/arch", "-x86_64"],
+  "environment": {"WINEDEBUG": "-all"},
+  "executables": {
+    "wine": {"path": "/ABSOLUTE/PRIVATE/WineEngine/bin/wine", "sha256": "REPLACE_WITH_ACTUAL_SHA256"},
+    "wineserver": {"path": "/ABSOLUTE/PRIVATE/WineEngine/bin/wineserver", "sha256": "REPLACE_WITH_ACTUAL_SHA256"}
+  },
+  "notes": "Template only. Pin the complete runtime tree and matching libraries before use; the manager verifies entrypoint hashes, not every library. Use new WoW64 in a 64-bit prefix."
+}

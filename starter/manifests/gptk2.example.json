@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "engine_id": "gptk2-matched-wine-your-build-id",
+  "version": "GPTK-2.0-exact-package-and-matched-wine-build",
+  "graphics_backend": "d3dmetal",
+  "host_argv_prefix": ["/usr/bin/arch", "-x86_64"],
+  "environment": {"WINEDEBUG": "-all", "MTL_HUD_ENABLED": "0"},
+  "executables": {
+    "wine": {"path": "/ABSOLUTE/PRIVATE/MatchedGPTKWine/bin/wine64", "sha256": "REPLACE_WITH_ACTUAL_SHA256"},
+    "wineserver": {"path": "/ABSOLUTE/PRIVATE/MatchedGPTKWine/bin/wineserver", "sha256": "REPLACE_WITH_ACTUAL_SHA256"}
+  },
+  "notes": "Historical GPTK2 template. The selected Apple's package Read Me/wrapper takes precedence. Do not rename a modern wine binary to wine64 or overlay GPTK2 onto an arbitrary Wine runtime. No DLL overrides are assumed."
+}
