@@ -24,3 +24,8 @@ The smoke tests use the documented [2025 R2 command-line interface](https://ansy
 The Mac was unlocked and native UI access recovered, but the user requested a pause before interactive application verification. The native app's complete click-through and Ansys's interactive main window remain unverified. The rebuilt native bundle passed release packaging and signature checks with the current fixes.
 
 No existing CrossOver bottle was modified and no third-party runtime binaries were bundled or committed. Native process memory, Windows compatibility, graphics, sustained performance and thermal measurements remain to be completed.
+
+
+## Follow-up verification
+
+The rebuilt app was restarted and an Ansys entry was created through the native editor. Saving persisted the entry in the private catalog, and ZEN remained running. The native-control connection closed during save; full interactive verification is still incomplete. Registration repair succeeded in the isolated Ansys prefix, but the project scripts remain blocked by an unimplemented CLR host method. See [the application verification report](ANSYS_VALIDATION.md) for the latest results and the prepared, unexecuted native .NET Framework trial.
