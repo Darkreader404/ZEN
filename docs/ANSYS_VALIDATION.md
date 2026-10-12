@@ -2,7 +2,7 @@
 
 Validated on 12 October 2026 using the installed CrossOver 26.3 public wrappers and an isolated managed win10_64 prefix. The downloaded media installs Electronics Desktop Student; the application identifies itself as 2025.2.4.
 
-**Result: installation is partial and the application is not yet verified as functional.** Batch startup works, but an HFSS project has not been created or saved. A zero loader/wineserver exit status is not sufficient evidence of application success.
+**Result: basic interactive launch is user confirmed; scripting and project workflow remain unverified.** The user reported that the main window was open and responding after launching it from ZEN. Automated script checks still fail before an HFSS project is created or saved. A zero loader/wineserver exit status is not sufficient evidence of application success.
 
 ## Installation and repair
 
@@ -26,6 +26,17 @@ Direct VBScript was not used as a workaround: the [2025 R2 scripting guide](http
 
 The rebuilt ZEN application was restarted. Its entry editor was observed, populated through native controls, and saved successfully; the private catalog contains the requested Ansys entry. ZEN remained running afterward. The native-control connection closed during save and reconnecting did not restore it, so complete click-through, Ansys window rendering and interactive input remain unverified.
 
-A quiescent APFS copy-on-write clone of the test prefix was created successfully before further dependency changes. Microsoft's official .NET Framework 4.8 offline installer was downloaded and its included English license extracted for review. Neither its installer nor a native Framework CLR trial has been executed. A native CLR trial is the next candidate repair, with installation success and application compatibility still to be tested. The [official runtime download](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) is separate from the .NET 8 prerequisite already installed by Ansys.
+A quiescent APFS copy-on-write clone of the test prefix was created successfully before further dependency changes. Microsoft's official .NET Framework 4.8 offline installer was downloaded and its included English license extracted for review. The user reviewed and confirmed the license terms and authorized a Framework 4.8 installation trial. Its actual results are below. The [official runtime download](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) is separate from the .NET 8 prerequisite already installed by Ansys.
 
 The installed test prefix uses approximately 36 GiB including application payload and installer temporary data, compared with about 309 MiB when blank. These application files are outside the runner-base budget. No idle-memory, graphics, solver, sustained-performance or thermal success is claimed. Existing CrossOver bottles were preserved. Private manifests, registries, license documents, raw logs and proprietary binaries are outside Git.
+
+
+## Native Framework trial and restored dependency state
+
+The approved official offline installer was run quietly with no restart. It returned success, but its actual log reported a success blocker: a Framework 4.8 or later release was already installed. The existing compatibility registration advertised Release 533320. No native Framework CLR was installed.
+
+Wine Mono Windows Support 10.4.1 was then removed through its registered MSI product, bound only to this private prefix, following [Wine Mono's native-Framework preparation guidance](https://github.com/wine-mono/wine-mono#composition). A launch from ZEN temporarily held the prefix lock; dependency changes were correctly refused until the user closed that application. The user confirmed that Ansys's main window was open and responding during that launch. This is user-reported window behavior, not an automated rendering/modeler check.
+
+Retrying Microsoft's installer after Mono's removal produced the same newer-Framework success blocker. A code-zero result again meant skip, not native installation. The original support MSI was reinstalled from the existing CrossOver distribution, and its product registration was verified present. The trial leaves the prefix's original support package restored; the quiescent APFS baseline remains available and unchanged. No whole-prefix rollback discarded application files, settings or user projects.
+
+The remaining repair requires diagnosing the engine's Framework detection and its supported native-.NET recipe, then repeating the marker/project test with an actual native CLR. The existing DLL-host stub was not patched, and registry keys were not hand-deleted to force a claimed success. Native UI automation still reports a closed connection despite renewed access; automated interactive validation remains pending.

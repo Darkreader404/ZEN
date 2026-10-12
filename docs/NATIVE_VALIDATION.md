@@ -29,3 +29,5 @@ No existing CrossOver bottle was modified and no third-party runtime binaries we
 ## Follow-up verification
 
 The rebuilt app was restarted and an Ansys entry was created through the native editor. Saving persisted the entry in the private catalog, and ZEN remained running. The native-control connection closed during save; full interactive verification is still incomplete. Registration repair succeeded in the isolated Ansys prefix, but the project scripts remain blocked by an unimplemented CLR host method. See [the application verification report](ANSYS_VALIDATION.md) for the latest results and the prepared, unexecuted native .NET Framework trial.
+
+The user subsequently confirmed that launching Ansys from the saved ZEN entry opened a responding main window. The approved native Framework trial skipped because a newer compatibility release was advertised, including after the registered Mono-support uninstall; the original support MSI was restored. Scripting and project-save verification remain incomplete. See the application report for the executed dependency trial.
