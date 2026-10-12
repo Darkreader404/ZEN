@@ -1,0 +1,15 @@
+# Local session state and machine readings are not project deliverables.
+/CHECKPOINT.md
+/temperature_probe.py
+__pycache__/
+*.pyc
+.DS_Store
+/Runtimes/
+/Prefixes/
+/Cache/
+/Downloads/
+*.dmg
+*.exe
+*.msi
+*.metallib
+*.air

@@ -1,2 +1,7 @@
 # ZEN
-A MAC APPLICATION WHICH CAN RUN WINDOWS APP ON MAC WITH SIMILAR PERFORMANCE 
+
+A proposed native macOS runner for selected Windows applications and games on Apple Silicon, using Wine compatibility engines and Metal graphics translation.
+
+Start with [the technical blueprint](BLUEPRINT.md). It covers execution, 8/16 GiB resource budgets, GPTK/D3DMetal, DXMT/MetalFX, native integration, implementation phases and measurable release gates.
+
+This repository currently contains design and starter scaffolding. Performance budgets are engineering targets, not measured results; a production runtime and SwiftUI GUI remain to be implemented.
