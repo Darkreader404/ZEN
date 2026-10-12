@@ -105,9 +105,11 @@ struct LauncherView: View {
         }
         .sheet(item: $editor) { request in
             AppEditorView(record: request.record, isNew: request.isNew,
-                          isBusy: store.activeAppIDs.contains(request.record.id)) { record in
-                if request.isNew { store.add(record) } else { store.update(record) }
-                store.selectedAppID = record.id
+                          isBusy: store.activeAppIDs.contains(request.record.id),
+                          failureMessage: { store.status }) { record in
+                let saved = request.isNew ? store.add(record) : store.update(record)
+                if saved { store.selectedAppID = record.id }
+                return saved
             }
         }
         .alert("Remove from Library?", isPresented: Binding(
@@ -116,13 +118,13 @@ struct LauncherView: View {
         )) {
             Button("Cancel", role: .cancel) { pendingRemoval = nil }
             Button("Remove", role: .destructive) {
-                if let app = pendingRemoval { store.remove(app.id) }
+                if let app = pendingRemoval, !store.remove(app.id) { notice = store.status }
                 pendingRemoval = nil
             }
         } message: {
             Text("This removes the launcher entry. The app, prefix, and installed files stay on disk.")
         }
-        .alert("Installer Selection", isPresented: Binding(
+        .alert("ZEN", isPresented: Binding(
             get: { notice != nil },
             set: { if !$0 { notice = nil } }
         )) {
@@ -171,15 +173,19 @@ struct LauncherView: View {
             notice = "This app already has an active runtime job. Finish it before changing its entry."
             return
         }
-        store.importExecutable(url)
-        if let imported = store.apps.last(where: { $0.executablePath == url.path }) {
+        if let imported = store.importExecutable(url) {
             store.selectedAppID = imported.id
             editor = .init(record: imported, isNew: false)
+        } else {
+            notice = store.status
         }
     }
 
     private func receiveDrop(_ providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
+        // File providers resolve asynchronously. Keep the drop's original app/prefix target
+        // even if the user selects a different library row before the URL becomes available.
+        let installerTarget = selectedApp
         provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
             let url: URL?
             if let data = item as? Data {
@@ -196,8 +202,12 @@ struct LauncherView: View {
                 switch url.pathExtension.lowercased() {
                 case "exe": importExecutable(url)
                 case "msi":
-                    guard let app = selectedApp else {
+                    guard let app = installerTarget else {
                         notice = "Select an app entry before dropping an .msi installer. Create an entry first if your library is empty."
+                        return
+                    }
+                    guard store.apps.contains(app) else {
+                        notice = "The selected app entry changed or was removed before the installer was ready. Drop the installer again."
                         return
                     }
                     guard !store.activeAppIDs.contains(app.id) else {

@@ -4,6 +4,7 @@ import ZenCore
 struct PreferencesView: View {
     @ObservedObject var store: LauncherStore
     @State private var draft: RuntimeSettings
+    @State private var saveError: String?
 
     init(store: LauncherStore) {
         self.store = store
@@ -48,7 +49,9 @@ struct PreferencesView: View {
                     Spacer()
                     Button("Revert") { draft = store.settings }
                         .disabled(busy || draft == store.settings)
-                    Button("Save Settings") { store.saveSettings(draft) }
+                    Button("Save Settings") {
+                        if !store.saveSettings(draft) { saveError = store.status }
+                    }
                         .buttonStyle(.borderedProminent)
                         .disabled(busy || draft == store.settings)
                 }
@@ -57,5 +60,11 @@ struct PreferencesView: View {
         .formStyle(.grouped).textFieldStyle(.roundedBorder)
         .frame(width: 670, height: 310)
         .onAppear { draft = store.settings }
+        .alert("Could Not Save Settings", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK") { saveError = nil }
+        } message: { Text(saveError ?? "") }
     }
 }

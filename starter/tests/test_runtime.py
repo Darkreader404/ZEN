@@ -374,18 +374,19 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual([record["argv"] for record in self.records()[-2:]],
                          [["msiexec", "/i", str(self.msi), "/qn"], ["-w"]])
 
-    def test_failed_foreground_invocation_does_not_wait(self):
+    def test_failed_foreground_invocation_waits_and_preserves_loader_error(self):
         self.initialize()
         environment = self.environment.copy()
         environment["ZEN_FAKE_EXIT"] = "7"
+        environment["ZEN_FAKE_WAIT_EXIT"] = "9"
         for operation, target_flag, target in (("launch", "--exe", self.exe),
                                                ("install-msi", "--msi", self.msi)):
             with self.subTest(operation=operation):
                 result = self.run_cli(operation, "--prefix", str(self.prefix), target_flag,
                                       str(target), "--wait-for-exit", env=environment)
                 self.assertEqual(result.returncode, 7)
-        self.assertEqual(len(self.records()), 3)
-        self.assertFalse(any(record["argv"] == ["-w"] for record in self.records()))
+        self.assertEqual(len(self.records()), 5)
+        self.assertEqual(sum(record["argv"] == ["-w"] for record in self.records()), 2)
 
     def test_wait_dry_run_reports_plan_without_starting_either_command(self):
         self.initialize()
@@ -436,6 +437,37 @@ class RuntimeTests(unittest.TestCase):
             gate.unlink(missing_ok=True)
             _, stderr = process.communicate(timeout=5)
         self.assertEqual(process.returncode, 0, stderr)
+        result = self.run_cli("launch", "--prefix", str(self.prefix), "--exe", str(self.exe))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_failed_launcher_retains_lock_until_prefix_helpers_exit(self):
+        self.initialize()
+        gate = self.prefix / "wait-held"
+        gate.write_text("fake helper outlived its failed launcher")
+        environment = self.environment.copy()
+        environment.update({"ZEN_FAKE_EXIT": "7", "ZEN_FAKE_WAIT_EXIT": "0"})
+        process = subprocess.Popen([sys.executable, str(ROOT / "zen_runtime.py"),
+                                    "--engine", str(self.manifest), "launch", "--prefix", str(self.prefix),
+                                    "--exe", str(self.exe), "--wait-for-exit"],
+                                   env=environment, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                if self.records()[-1]["argv"] == ["-w"]:
+                    break
+                time.sleep(0.01)
+            else:
+                self.fail("Failed launcher did not wait for its fake prefix helper")
+            self.assertIsNone(process.poll())
+            result = self.run_cli("launch", "--prefix", str(self.prefix), "--exe", str(self.exe))
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("busy", result.stderr)
+            self.assertEqual(len(self.records()), 3)
+        finally:
+            gate.unlink(missing_ok=True)
+            process.communicate(timeout=5)
+        self.assertEqual(process.returncode, 7)
         result = self.run_cli("launch", "--prefix", str(self.prefix), "--exe", str(self.exe))
         self.assertEqual(result.returncode, 0, result.stderr)
 

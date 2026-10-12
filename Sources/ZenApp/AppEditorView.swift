@@ -5,15 +5,20 @@ struct AppEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: AppRecord
     @State private var argumentsText: String
+    @State private var saveError: String?
     let isNew: Bool
     let isBusy: Bool
-    let save: (AppRecord) -> Void
+    let failureMessage: () -> String
+    let save: (AppRecord) -> Bool
 
-    init(record: AppRecord, isNew: Bool, isBusy: Bool = false, save: @escaping (AppRecord) -> Void) {
+    init(record: AppRecord, isNew: Bool, isBusy: Bool = false,
+         failureMessage: @escaping () -> String = { "The app entry could not be saved." },
+         save: @escaping (AppRecord) -> Bool) {
         _draft = State(initialValue: record)
         _argumentsText = State(initialValue: record.arguments.joined(separator: "\n"))
         self.isNew = isNew
         self.isBusy = isBusy
+        self.failureMessage = failureMessage
         self.save = save
     }
 
@@ -75,8 +80,7 @@ struct AppEditorView: View {
                 Button("Save") {
                     draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     draft.arguments = argumentsText.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
-                    save(draft)
-                    dismiss()
+                    if save(draft) { dismiss() } else { saveError = failureMessage() }
                 }
                 .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 .disabled(isBusy || draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -84,6 +88,12 @@ struct AppEditorView: View {
             .padding(20)
         }
         .frame(width: 660, height: 680)
+        .alert("Could Not Save App", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK") { saveError = nil }
+        } message: { Text(saveError ?? "") }
     }
 
     private func optionalPath(_ keyPath: WritableKeyPath<AppRecord, String?>) -> Binding<String> {

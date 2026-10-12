@@ -294,8 +294,10 @@ def launch(args, engine, msi=False):
         result = run_checked(launch_argv, env, cwd=working_directory)
         # Keep the managed lifecycle lock until this prefix's Wine activity has exited.
         # This tracks the prefix, including other launchers/services, not an exact game PID.
-        if result == 0 and wait_argv is not None:
-            return run_checked(wait_argv, env, cwd=working_directory)
+        # A failing loader can still leave helper processes alive in the prefix.
+        if wait_argv is not None:
+            wait_result = run_checked(wait_argv, env, cwd=working_directory)
+            return result if result != 0 else wait_result
         return result
 
 
@@ -385,7 +387,7 @@ def parser():
         command.add_argument("--profile")
         command.add_argument("--cwd", help="Existing absolute working directory; defaults to executable/installer parent")
         command.add_argument("--wait-for-exit", action="store_true",
-                             help="After a successful invocation, wait for all Wine activity in this prefix while holding its lock")
+                             help="After invocation, wait for all Wine activity in this prefix while holding its lock; preserve any foreground error")
         command.add_argument("--dry-run", action="store_true")
         command.add_argument("arguments", nargs=argparse.REMAINDER,
                              help="Use -- before the target application's own arguments")

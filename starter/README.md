@@ -10,15 +10,23 @@ Copy an example manifest to a working JSON file. Replace every placeholder with 
 
 `host_argv_prefix` is an argv array. The Rosetta examples use `/usr/bin/arch -x86_64`; it is not a PE-to-Mach-O compiler. A permitted native ARM64EC/FEX runtime would need a separate manifest, signed capabilities, ABI/page-size setup, and validation. Do not disable SIP or assume an ordinary upstream FEX package is a ready macOS engine.
 
+## Opt-in installed CrossOver provider
+
+`manifests/crossover.example.json` describes the user's separately installed CrossOver using `provider: "crossover"` and explicit `bottle_template: "win10_64"`. Pin the exact installed version and hashes of its public `wine` wrapper, public `wineserver`, and supported `cxbottle` creator. No CrossOver binaries, libraries, license data, or configuration are bundled or copied by this provider. Normal vendor licensing remains in effect; the manager uses the supported public wrapper rather than a private Wine loader.
+
+CrossOver's wrapper derives `WINEPREFIX` from its bottle selection, so setting raw `WINEPREFIX` alone does not bind a requested bottle. Every managed Wine invocation therefore supplies `--bottle ABSOLUTE_PREFIX --scope private --no-gui`, and the manager controls `CX_BOTTLE`, `CX_BOTTLE_PATH`, and a separate unused managed-bottle path. It removes inherited `CX_*` state and refuses manifest/profile attempts to override the binding or initialization markers. The user's `HOME` and normal installed-product licensing are preserved.
+
+Initialization calls `cxbottle --create --bottle ABSOLUTE_PREFIX --scope private --template win10_64`. It locks the private parent while keeping the prefix absent for the vendor creator, verifies the resulting bottle configuration and registry, then adds the managed marker. Existing prefixes are refused. It never selects `default`, sets a default bottle, exports associations with `--install`, or invokes an existing bottle for a smoke test. Prefix waiting uses the public wineserver entrypoint with that exact requested `WINEPREFIX`. The generic Wine provider remains the default for manifests without a `provider` field.
+
 ## Lifecycle examples
 
 All paths below are placeholders to replace. Each application argument is forwarded as a separate argv element. There is no `eval`, shell string execution, Homebrew install, download, registry rewrite, or process kill.
 
 Launches default to the executable's parent as their working directory; MSI installation defaults to the installer's parent. Use `--cwd /existing/absolute/directory` before `--` to override it. Dry-run JSON reports the actual intended `cwd`, argv, and runtime environment.
 
-Add `--wait-for-exit` to `launch` or `install-msi` before `--` to keep the manager running after a successful foreground invocation until `wineserver -w` reports that the **prefix's Wine activity** has exited. Its lifecycle lock remains held through this wait. This can include launchers, child applications, and background Wine services; it does not identify an exact game PID or establish the game's exit status. A foreground error returns immediately without waiting. If the prefix wait itself fails, its exit status is returned. There is no wait timeout, stop, or kill command in this mode: close applications normally. Default launches still return after the foreground invocation.
+Add `--wait-for-exit` to `launch` or `install-msi` before `--` to keep the manager running after the foreground invocation until `wineserver -w` reports that the **prefix's Wine activity** has exited. Its lifecycle lock remains held through this wait, including when the foreground command fails: a failed launcher can leave helpers alive. This can include launchers, child applications, and background Wine services; it does not identify an exact game PID or establish the game's exit status. A nonzero foreground exit status is preserved after waiting; otherwise the waiter's exit status is returned. There is no wait timeout, stop, or kill command in this mode: close applications normally. Default launches still return after the foreground invocation.
 
-With `--dry-run`, neither command starts. JSON adds `wait_for_exit`, `wait_scope` (`"prefix"` when requested), and `wait_argv`; this wait would execute only after a successful foreground invocation. These fields are false/null when waiting was not requested.
+With `--dry-run`, neither command starts. JSON adds `wait_for_exit`, `wait_scope` (`"prefix"` when requested), and `wait_argv`; this wait would execute after the foreground invocation regardless of its exit status. These fields are false/null when waiting was not requested.
 
 ```bash
 export ZEN_PYTHON=/absolute/path/to/python3

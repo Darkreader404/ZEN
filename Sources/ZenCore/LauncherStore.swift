@@ -32,9 +32,11 @@ public final class LauncherStore: ObservableObject {
         repository = CatalogRepository(fileURL: fileURL)
         settings = Self.defaultSettings()
         do {
+            let catalogExists = FileManager.default.fileExists(atPath: fileURL.path)
             let catalog = try repository.load()
             apps = catalog.apps
-            if !catalog.settings.pythonExecutablePath.isEmpty { settings = catalog.settings }
+            // Defaults apply only to first launch, not to intentionally blank saved paths.
+            if catalogExists { settings = catalog.settings }
             selectedAppID = apps.first?.id
         } catch {
             catalogReadable = false
@@ -46,32 +48,60 @@ public final class LauncherStore: ObservableObject {
         ) { [weak self] _ in Task { @MainActor in self?.objectWillChange.send() } }
     }
 
-    public func add(_ record: AppRecord) {
-        guard catalogReadable else { return }
-        guard !apps.contains(where: { $0.id == record.id }) else { return }
-        apps.append(record); selectedAppID = record.id; persist()
+    @discardableResult public func add(_ record: AppRecord) -> Bool {
+        guard !apps.contains(where: { $0.id == record.id }) else {
+            return rejectCatalogChange("An app with this identifier already exists.")
+        }
+        var candidate = apps
+        candidate.append(record)
+        guard persist(CatalogDocument(apps: candidate, settings: settings)) else { return false }
+        apps = candidate; selectedAppID = record.id; status = "Added: \(record.name)"
+        return true
     }
-    public func update(_ record: AppRecord) {
-        guard catalogReadable, !activeAppIDs.contains(record.id), let index = apps.firstIndex(where: { $0.id == record.id }) else { return }
-        apps[index] = record; persist()
+    @discardableResult public func update(_ record: AppRecord) -> Bool {
+        guard !activeAppIDs.contains(record.id) else {
+            return rejectCatalogChange("Wait for this app's runtime job to finish before editing it.")
+        }
+        guard let index = apps.firstIndex(where: { $0.id == record.id }) else {
+            return rejectCatalogChange("This app entry no longer exists.")
+        }
+        var candidate = apps
+        candidate[index] = record
+        guard persist(CatalogDocument(apps: candidate, settings: settings)) else { return false }
+        apps = candidate; status = "Saved: \(record.name)"
+        return true
     }
-    public func remove(_ id: UUID) {
-        guard catalogReadable, !activeAppIDs.contains(id) else { return }
-        apps.removeAll { $0.id == id }
+    @discardableResult public func remove(_ id: UUID) -> Bool {
+        guard !activeAppIDs.contains(id) else {
+            return rejectCatalogChange("Wait for this app's runtime job to finish before removing its entry.")
+        }
+        guard apps.contains(where: { $0.id == id }) else {
+            return rejectCatalogChange("This app entry no longer exists.")
+        }
+        let candidate = apps.filter { $0.id != id }
+        // Catalog only: never remove a prefix or game directory.
+        guard persist(CatalogDocument(apps: candidate, settings: settings)) else { return false }
+        apps = candidate
         if selectedAppID == id { selectedAppID = apps.first?.id }
-        persist() // Catalog only: never remove a prefix or game directory.
+        status = "Removed from library"
+        return true
     }
-    public func saveSettings(_ value: RuntimeSettings) { settings = value; persist() }
+    @discardableResult public func saveSettings(_ value: RuntimeSettings) -> Bool {
+        guard persist(CatalogDocument(apps: apps, settings: value)) else { return false }
+        settings = value; status = "Settings saved"
+        return true
+    }
     public func clearLog() { log = "" }
-    public func importExecutable(_ url: URL) {
+    @discardableResult public func importExecutable(_ url: URL) -> AppRecord? {
         guard url.pathExtension.lowercased() == "exe" else {
-            status = "Choose an EXE for the library"; return
+            status = "Choose an EXE for the library"; return nil
         }
         let id = UUID()
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        add(AppRecord(id: id, name: url.deletingPathExtension().lastPathComponent,
-                      executablePath: url.path,
-                      prefixPath: support.appendingPathComponent("ZEN/Prefixes/\(id.uuidString)").path))
+        let record = AppRecord(id: id, name: url.deletingPathExtension().lastPathComponent,
+                               executablePath: url.path,
+                               prefixPath: support.appendingPathComponent("ZEN/Prefixes/\(id.uuidString)").path)
+        return add(record) ? record : nil
     }
     public func initialize(_ record: AppRecord) { start(record, operation: .initialize, label: "Create prefix") }
     public func checkEngine(_ record: AppRecord) { start(record, operation: .check, label: "Verify engine") }
@@ -112,10 +142,21 @@ public final class LauncherStore: ObservableObject {
         log.append(value)
         if log.count > 100_000 { log = String(log.suffix(100_000)) }
     }
-    private func persist() {
-        guard catalogReadable else { return }
-        do { try repository.save(CatalogDocument(apps: apps, settings: settings)) }
-        catch { status = "Could not save catalog"; appendLog("\(error.localizedDescription)\n") }
+    private func persist(_ document: CatalogDocument) -> Bool {
+        guard catalogReadable else {
+            return rejectCatalogChange("The existing catalog could not be read. Repair it before saving changes.")
+        }
+        do {
+            try repository.save(document)
+            return true
+        } catch {
+            return rejectCatalogChange("Could not save catalog: \(error.localizedDescription)")
+        }
+    }
+    private func rejectCatalogChange(_ message: String) -> Bool {
+        status = message
+        appendLog(message + "\n")
+        return false
     }
     private static func defaultSettings() -> RuntimeSettings {
         let candidates = ["/usr/local/bin/python3", "/opt/homebrew/bin/python3"]

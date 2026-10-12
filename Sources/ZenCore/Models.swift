@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 public struct AppRecord: Identifiable, Codable, Equatable, Sendable {
     public var id: UUID
@@ -66,7 +71,19 @@ public struct CatalogRepository {
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(document).write(to: fileURL, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        let data = try encoder.encode(document)
+        let staged = parent.appendingPathComponent(".zen-catalog-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: staged) }
+        guard FileManager.default.createFile(atPath: staged.path, contents: data,
+                                             attributes: [.posixPermissions: 0o600]) else {
+            throw ZenError.invalid("Could not stage the catalog in \(parent.path).")
+        }
+        // Complete all fallible file preparation before the atomic commit. A chmod failure
+        // must not publish a new document while the store still reports the old state.
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: staged.path)
+        let result = staged.path.withCString { source in
+            fileURL.path.withCString { destination in rename(source, destination) }
+        }
+        guard result == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
     }
 }
