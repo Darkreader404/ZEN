@@ -35,6 +35,14 @@ Repeating the supported registration-only configuration completed with exit code
 
 The copied Student application was started using `-Iconic`. A bounded Windows process scan found exactly one executable at the expected installed path and identified its Windows PID. The managed application remains open for the next check. The full external COM geometry/save/reopen script was deliberately deferred when insufficient work-block time remained. A later read-only desktop readiness request was also refused by the deadline guard before starting. **Window response, project creation/saving, solver operation and performance improvement remain unverified under this engine.** The original bottle and preserved application copy were left unchanged.
 
+## Automation attachment check
+
+The user subsequently reported an error before the earlier Ansys window closed; its exact text is still pending. A supervised diagnostic relaunch was started. The first combined startup probe encountered a bounded helper timeout, so a separate foreground supervisor was retained for the next read-only check. That check identified the expected application process but failed when resolving the selected automation name, with **`0x800401F3` (invalid class string)**. No geometry or project-save operation ran.
+
+The registry entries previously identified as `Ansoft.ElectronicsDesktopStudent.2025.2` are **file associations**, containing an icon and shell open command but no CLSID mapping. Their presence does not establish a usable COM automation class. The five vendor registration actions still reported success; the correct supported automation route requires separate verification. No CLSID or registry mapping was invented to force attachment.
+
+Error-only Wine output also mentioned the Visual Studio Setup query class `{177F0C4A-1CD3-4DE7-A32C-71DBBB9FA36D}`. [Microsoft identifies that GUID as the Visual Studio Installer query API](https://devblogs.microsoft.com/setup/workaround-for-0x8007007e-when-trying-to-to-locate-an-instance-of-visual-studio/). This identifies the diagnostic message, not its causal role in Ansys startup. No Visual Studio installation or repair was attempted on that basis. The application startup journal had not appeared when inspected, and actual window rendering remains unverified.
+
 ## Storage and compatibility boundaries
 
 Summing regular-file lengths without following symlinks measured **2,297,362,956 bytes** in the extracted runtime and **2,098,554,327 bytes** in the fresh prefix, excluding the copied Ansys payload. Their approximately **4.396 GB logical total fails the 2 GB base target**. This is logical file accounting, not unique APFS allocation or volume growth; clones, hard links and filesystem compression require separate physical-storage measurement. The full signed release remains intact for testing. A smaller purpose-built distribution needs dependency and optional-component analysis, followed by independent validation.
