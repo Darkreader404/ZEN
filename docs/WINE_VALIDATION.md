@@ -19,6 +19,14 @@ The copied vendor configuration tool's help invocation exited zero without outpu
 
 The actual registration invocation remained active without output or verified desktop COM ProgIDs. Because the native window connection was unavailable, the trial was stopped using the wineserver bound only to this fresh test prefix, then waited to completion. Partial prefix state was preserved. The manager subsequently returned zero, but **registration is not confirmed**: this was a deliberately stopped trial, not a completed configuration result. No model/save script or solver was executed. Further application testing needs the tool's actual state diagnosed before a registration retry.
 
+## Dependency diagnosis on 13 October
+
+The configuration tool's saved help log identifies `-i` / `--install-dir` / `--install-path`, `--xml-path`, verbosity and output-redirection options. A follow-up supplied the explicit application installation path with the registration-only recipe. It completed with exit code **5**; the vendor log shows `reg_ansysedtsv.exe -RegServer` failing with **3221225781 (`0xC0000135`)**, followed by failed DLL registrations. No successful desktop registration is claimed.
+
+A controlled loader trace of that exact registration command identifies missing **`mfc140.dll`**, required by the copied Ansys binaries. Other missing Ansys DLL messages are part of the resulting dependency cascade. The executable cannot load completely in this fresh prefix; copying application files alone was insufficient. The Ansys media contains a matching Microsoft VC++ x64 redistributable for dependency repair. Its license review and installation are pending, followed by registration and actual project/save checks. No arbitrary DLL download, copied system-DLL workaround or embedded-CLR repair was used.
+
+ZEN was opened again and its process remained present, but the supported native app connection still closed before window inspection. A lightweight Foundation collector reported macOS thermal state `nominal` during this bounded check; this is a state observation, not a temperature measurement or sustained-performance result. Performance work remains unbenchmarked. Current application testing is limited to Ansys as requested.
+
 ## Storage and compatibility boundaries
 
 Summing regular-file lengths without following symlinks measured **2,297,362,956 bytes** in the extracted runtime and **2,098,554,327 bytes** in the fresh prefix, excluding the copied Ansys payload. Their approximately **4.396 GB logical total fails the 2 GB base target**. This is logical file accounting, not unique APFS allocation or volume growth; clones, hard links and filesystem compression require separate physical-storage measurement. The full signed release remains intact for testing. A smaller purpose-built distribution needs dependency and optional-component analysis, followed by independent validation.
