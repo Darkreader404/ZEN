@@ -27,12 +27,20 @@ A controlled loader trace of that exact registration command identifies missing 
 
 ZEN was opened again and its process remained present, but the supported native app connection still closed before window inspection. A lightweight Foundation collector reported macOS thermal state `nominal` during this bounded check; this is a state observation, not a temperature measurement or sustained-performance result. Performance work remains unbenchmarked. Current application testing is limited to Ansys as requested.
 
+## Approved VC++ repair and registration
+
+After explicit license approval, the Ansys-supplied Microsoft Visual C++ 2015–2022 x64 runtime **14.38.33130.0** was installed only in the isolated Wine prefix, with quiet operation and no restart. Its approved package hash was verified before execution. Both `vcRuntimeMinimum_x64` and `vcRuntimeAdditional_x64` reported result `0x0`; the bundle's apply and exit results were zero, with no restart requested. Native `mfc140.dll` and `mfc140u.dll` are now present in `system32`.
+
+Repeating the supported registration-only configuration completed with exit code **0**. Its vendor log reports **Done** for all five registration targets, and `Ansoft.ElectronicsDesktopStudent.2025.2` entries now exist in the prefix registry. This resolves the observed MFC dependency and registration failures; it does not establish every installer prerequisite or application feature.
+
+The copied Student application was started using `-Iconic`. A bounded Windows process scan found exactly one executable at the expected installed path and identified its Windows PID. The managed application remains open for the next check. The full external COM geometry/save/reopen script was deliberately deferred when insufficient work-block time remained. A later read-only desktop readiness request was also refused by the deadline guard before starting. **Window response, project creation/saving, solver operation and performance improvement remain unverified under this engine.** The original bottle and preserved application copy were left unchanged.
+
 ## Storage and compatibility boundaries
 
 Summing regular-file lengths without following symlinks measured **2,297,362,956 bytes** in the extracted runtime and **2,098,554,327 bytes** in the fresh prefix, excluding the copied Ansys payload. Their approximately **4.396 GB logical total fails the 2 GB base target**. This is logical file accounting, not unique APFS allocation or volume growth; clones, hard links and filesystem compression require separate physical-storage measurement. The full signed release remains intact for testing. A smaller purpose-built distribution needs dependency and optional-component analysis, followed by independent validation.
 
 The [fork's pinned CLR implementation](https://github.com/jungwuk-ryu/switchyard-wine/blob/34a09170d3754522dc55416617c6754dd2d9a086/dlls/mscoree/metahost.c#L605) still leaves `CLRRuntimeInfo_IsLoadable` unimplemented. Switching engines therefore does not by itself fix the earlier embedded IronPython host failure. Successful external CPython imports are a separate result.
 
-Next application checks require vendor registration and verified dependencies in this new prefix, then attachment to an identified, otherwise empty test instance through local COM. A private bounded script is prepared to create one vacuum box, save a fresh HFSS project, close/reopen it and verify geometry. It has not been executed. No gRPC server was enabled.
+Next application checks require attachment to the identified, otherwise empty test instance through local COM. A private bounded script is prepared to create one vacuum box, save a fresh HFSS project, close/reopen it and verify geometry. It has not been executed. No gRPC server was enabled.
 
 ZEN's updated process remains present, but native controls still fail to attach with a closed-pipe error on the unlocked Mac. Updated-window verification remains pending. No idle-memory, graphics, power or thermal benchmark is claimed. Runtime binaries, application payloads, private manifests, scripts and raw logs remain outside Git; macOS security and normal licensing were preserved.
